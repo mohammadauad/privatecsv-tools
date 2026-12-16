@@ -20,6 +20,7 @@ Reading code is one half. A public repository cannot prove which version a websi
 1. Open a tool on privatecsv.com, then open the developer tools of your browser (F12) and go to the Network tab.
 2. Load a file and run the tool.
 3. Look at the requests. None of them carries your file.
+4. Turn off your connection and run the tool again. After one use it keeps working offline.
 
 In this code, search for `fetch(`. There is one call: `src/workers/csv-to-pdf.worker.ts` downloads a font from the site when a PDF needs characters outside basic Latin. No file data goes with it.
 
