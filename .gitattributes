@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.pdf binary
+*.xls binary
+*.numbers binary
+*.ttf binary
+*.txt -text

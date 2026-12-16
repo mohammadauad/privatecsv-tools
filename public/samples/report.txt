@@ -1,0 +1,9 @@
+INVENTORY REPORT                                     Printed 2026-11-25
+
+SKU       Product                     Warehouse   Qty   Unit price
+--------  --------------------------  ----------  ----  ----------
+A-1001    Steel water bottle 750 ml   Madrid        120       18.90
+A-1002    Café crème mug              Lyon           45        9.50
+B-2001    Notebook A5, dotted         Dublin        300        4.20
+B-2002    Fountain pen                                0       24.00
+C-3001    Desk lamp (LED)             Madrid         17       39.99
