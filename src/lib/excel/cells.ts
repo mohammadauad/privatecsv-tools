@@ -51,11 +51,22 @@ export function formatExcelDate(date: Date): string {
   return h === 0 && m === 0 && s === 0 ? day : `${day}T${pad(h)}:${pad(m)}:${pad(s)}`;
 }
 
+/**
+ * Removes binary floating-point noise from a stored number. Excel keeps 15 significant digits and
+ * shows 298.8 for a formula result stored as 298.79999999999995; so does the output. Whole numbers
+ * are left alone.
+ */
+export function cleanExcelNumber(value: number): number {
+  if (!Number.isFinite(value) || Number.isInteger(value)) return value;
+  return Number(value.toPrecision(15));
+}
+
 /** Converts a SheetJS cell value to a JSON-friendly value. */
 export function toJsonValue(value: unknown): Scalar {
   if (value instanceof Date) return formatExcelDate(value);
   if (value === undefined || value === null) return null;
-  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+  if (typeof value === "number") return cleanExcelNumber(value);
+  if (typeof value === "string" || typeof value === "boolean") {
     return value;
   }
   return String(value);

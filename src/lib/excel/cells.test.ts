@@ -50,6 +50,14 @@ describe("formatExcelDate", () => {
 });
 
 describe("toJsonValue", () => {
+  it("drops binary floating-point noise, as Excel does (15 significant digits)", () => {
+    expect(toJsonValue(298.79999999999995)).toBe(298.8);
+    expect(toJsonValue(0.1 + 0.2)).toBe(0.3);
+    expect(toJsonValue(1234567890123456)).toBe(1234567890123456);
+    expect(toJsonValue(-0.000001234)).toBe(-0.000001234);
+    expect(toJsonValue(1e21)).toBe(1e21);
+  });
+
   it("passes scalars through and maps empty cells to null", () => {
     expect([3.5, "x", true, undefined, null].map(toJsonValue)).toEqual([
       3.5,

@@ -44,6 +44,13 @@ export function lineColumn(text: string, offset: number): { line: number; column
   return { line, column: offset - start + 1 };
 }
 
+/** "Unexpected token ... (line 4, column 1)" for a JSON.parse failure on `text`. */
+export function describeJsonError(text: string, error: unknown): string {
+  return syntaxError(text, error)
+    .message.replace(/^Invalid JSON: /, "")
+    .replace(/\.$/, "");
+}
+
 function syntaxError(text: string, error: unknown): JsonSyntaxError {
   const raw = error instanceof Error ? error.message : String(error);
   let line: number | null = null;

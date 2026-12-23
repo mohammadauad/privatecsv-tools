@@ -11,7 +11,13 @@ export function readWorkbook(data: ArrayBuffer, options: XLSX.ParsingOptions): X
   try {
     return XLSX.read(data, { type: "array", ...options });
   } catch (error) {
-    throw new Error(`This file could not be read as a spreadsheet (${errorMessage(error)}).`);
+    const detail = errorMessage(error);
+    if (/password/i.test(detail)) {
+      throw new Error(
+        "This workbook is protected by a password or encrypted, so it cannot be read here. Open it in Excel, remove the password (File > Info > Protect Workbook), save it and try again.",
+      );
+    }
+    throw new Error(`This file could not be read as a spreadsheet (${detail}).`);
   }
 }
 
