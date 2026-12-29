@@ -69,14 +69,15 @@ describe("JSON and CSV utility examples", () => {
     ).toBe(output.code);
   });
 
-  it("kmz-to-csv", () => {
-    const { output } = example("kmz-to-csv");
+  it("kml-to-csv reads the KML inside a KMZ", () => {
     const kml = `<kml xmlns="http://www.opengis.net/kml/2.2"><Document><Folder><name>Stores</name>
       <Placemark><name>Madrid Centro</name><description>Open 9-21</description><Point><coordinates>-3.7038,40.4168</coordinates></Point></Placemark>
       <Placemark><name>Lyon Part-Dieu</name><Point><coordinates>4.8597,45.7605</coordinates></Point></Placemark>
     </Folder></Document></kml>`;
     const text = kmzToKml(zipSync({ "doc.kml": strToU8(kml) })).kml;
     const doc = new DOMParser().parseFromString(text, "application/xml");
-    expect(Papa.unparse(placesToRows(parseKml(doc)), { newline: "\n" })).toBe(output.code);
+    expect(Papa.unparse(placesToRows(parseKml(doc)), { newline: "\n" })).toBe(
+      "Name,Description,Latitude,Longitude,Folder\nMadrid Centro,Open 9-21,40.4168,-3.7038,Stores\nLyon Part-Dieu,,45.7605,4.8597,Stores",
+    );
   });
 });

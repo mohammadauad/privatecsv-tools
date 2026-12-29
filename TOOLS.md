@@ -13,7 +13,6 @@ The file that does the main work of each tool. It may import other files of this
 | [XML to CSV](https://privatecsv.com/xml-to-csv) | [`src/lib/xml/xml-to-csv.ts`](src/lib/xml/xml-to-csv.ts) |
 | [CSV to XML](https://privatecsv.com/csv-to-xml) | [`src/lib/xml/csv-to-xml.ts`](src/lib/xml/csv-to-xml.ts) |
 | [JSON to CSV](https://privatecsv.com/json-to-csv) | [`src/workers/json-to-csv.worker.ts`](src/workers/json-to-csv.worker.ts) |
-| [JSONL to CSV](https://privatecsv.com/jsonl-to-csv) | [`src/workers/json-to-csv.worker.ts`](src/workers/json-to-csv.worker.ts) |
 | [JSON to Excel](https://privatecsv.com/json-to-excel) | [`src/workers/json-to-excel.worker.ts`](src/workers/json-to-excel.worker.ts) |
 | [Excel to JSON](https://privatecsv.com/excel-to-json) | [`src/workers/excel-to-json.worker.ts`](src/workers/excel-to-json.worker.ts) |
 | [Excel to CSV](https://privatecsv.com/excel-to-csv) | [`src/workers/excel-to-csv.worker.ts`](src/workers/excel-to-csv.worker.ts) |
@@ -46,7 +45,6 @@ The file that does the main work of each tool. It may import other files of this
 | [HTML Table to CSV](https://privatecsv.com/html-table-to-csv) | [`src/lib/table/html.ts`](src/lib/table/html.ts) |
 | [CSV to HTML](https://privatecsv.com/csv-to-html) | [`src/lib/table/html.ts`](src/lib/table/html.ts) |
 | [Merge Excel Files](https://privatecsv.com/merge-excel-files) | [`src/lib/excel/merge.ts`](src/lib/excel/merge.ts) |
-| [XLS to CSV](https://privatecsv.com/xls-to-csv) | [`src/workers/excel-to-csv.worker.ts`](src/workers/excel-to-csv.worker.ts) |
 | [Numbers to Excel](https://privatecsv.com/numbers-to-excel) | [`src/workers/numbers-to-excel.worker.ts`](src/workers/numbers-to-excel.worker.ts) |
 | [Numbers to CSV](https://privatecsv.com/numbers-to-csv) | [`src/workers/excel-to-csv.worker.ts`](src/workers/excel-to-csv.worker.ts) |
 | [Excel to XML](https://privatecsv.com/excel-to-xml) | [`src/workers/excel-to-xml.worker.ts`](src/workers/excel-to-xml.worker.ts) |
@@ -59,4 +57,3 @@ The file that does the main work of each tool. It may import other files of this
 | [CSV Formatter](https://privatecsv.com/csv-formatter) | [`src/lib/csv/formatter.ts`](src/lib/csv/formatter.ts) |
 | [CSV Generator](https://privatecsv.com/csv-generator) | [`src/lib/csv/generator.ts`](src/lib/csv/generator.ts) |
 | [CSV Compressor](https://privatecsv.com/compress-csv) | [`src/lib/csv/compress.ts`](src/lib/csv/compress.ts) |
-| [KMZ to CSV](https://privatecsv.com/kmz-to-csv) | [`src/lib/geo/kmz.ts`](src/lib/geo/kmz.ts) |

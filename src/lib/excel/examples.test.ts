@@ -51,7 +51,7 @@ describe("Excel merge and XLS examples", () => {
     expect(csv).toBe(output.code);
   });
 
-  it("xls-to-csv matches the sample file", () => {
+  it("excel-to-csv reads an .xls file: matches the sample file", () => {
     const workbook = XLSX.read(readFileSync("public/samples/sales.xls"), {
       type: "buffer",
       cellDates: true,
@@ -61,6 +61,8 @@ describe("Excel merge and XLS examples", () => {
       .sheet_to_json<unknown[]>(workbook.Sheets.Invoices!, { header: 1, raw: true, defval: null })
       .map((row) => row.map((cell) => scalarToText(toJsonValue(cell), "upper")));
     const csv = Papa.unparse(rows).replace(/\r\n/g, "\n");
-    expect(csv.startsWith(getTool("xls-to-csv")!.example.output.code + "\n")).toBe(true);
+    expect(csv).toContain(
+      "Invoice,Date,Customer,Amount,Paid\nINV-1001,2024-03-04,Acme Corp,1250,TRUE\nINV-1002,2024-03-11,Müller GmbH,980.5,FALSE\n",
+    );
   });
 });

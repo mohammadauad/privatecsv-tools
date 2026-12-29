@@ -146,21 +146,6 @@ export const tools: ToolDefinition[] = [
     }
   },
   {
-    "slug": "jsonl-to-csv",
-    "name": "JSONL to CSV",
-    "example": {
-      "caption": "Three log events, one JSON object per line",
-      "input": {
-        "label": "events.jsonl",
-        "code": "{\"ts\":\"2026-12-01T09:00:00Z\",\"level\":\"info\",\"user\":{\"id\":7}}\n{\"ts\":\"2026-12-01T09:00:04Z\",\"level\":\"error\",\"user\":{\"id\":9},\"msg\":\"timeout\"}\n{\"ts\":\"2026-12-01T09:01:10Z\",\"level\":\"info\",\"user\":{\"id\":7}}"
-      },
-      "output": {
-        "label": "events.csv",
-        "code": "ts,level,user.id,msg\n2026-12-01T09:00:00Z,info,7,\n2026-12-01T09:00:04Z,error,9,timeout\n2026-12-01T09:01:10Z,info,7,"
-      }
-    }
-  },
-  {
     "slug": "json-to-excel",
     "name": "JSON to Excel",
     "example": {
@@ -641,21 +626,6 @@ export const tools: ToolDefinition[] = [
     }
   },
   {
-    "slug": "xls-to-csv",
-    "name": "XLS to CSV",
-    "example": {
-      "caption": "An .xls invoice sheet as CSV",
-      "input": {
-        "label": "sales.xls",
-        "code": "Sheet “Invoices”\nInvoice    Date        Customer         Amount   Paid\nINV-1001   04/03/2024  Acme Corp        1250     TRUE\nINV-1002   11/03/2024  Müller GmbH      980.5    FALSE"
-      },
-      "output": {
-        "label": "sales.csv",
-        "code": "Invoice,Date,Customer,Amount,Paid\nINV-1001,2024-03-04,Acme Corp,1250,TRUE\nINV-1002,2024-03-11,Müller GmbH,980.5,FALSE"
-      }
-    }
-  },
-  {
     "slug": "numbers-to-excel",
     "name": "Numbers to Excel",
     "example": {
@@ -832,21 +802,6 @@ export const tools: ToolDefinition[] = [
       "output": {
         "label": "orders.zip",
         "code": "5.1 MB (89% smaller)"
-      }
-    }
-  },
-  {
-    "slug": "kmz-to-csv",
-    "name": "KMZ to CSV",
-    "example": {
-      "caption": "Two placemarks from a Google My Maps export",
-      "input": {
-        "label": "stores.kmz",
-        "code": "doc.kml: 2 placemarks in the folder Stores"
-      },
-      "output": {
-        "label": "stores.csv",
-        "code": "Name,Description,Latitude,Longitude,Folder\nMadrid Centro,Open 9-21,40.4168,-3.7038,Stores\nLyon Part-Dieu,,45.7605,4.8597,Stores"
       }
     }
   }
