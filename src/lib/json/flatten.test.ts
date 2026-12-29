@@ -78,3 +78,88 @@ describe("recordsToTable", () => {
     });
   });
 });
+
+describe("records in common JSON shapes", () => {
+  const table = (text: string) => {
+    const { records, path } = extractRecords(parseJsonInput(text));
+    return { path, ...recordsToTable(records) };
+  };
+
+  it("finds a list nested deeper, as APIs, GraphQL and Elasticsearch return it", () => {
+    const api = '{"status":"ok","response":{"total":2,"data":[{"id":1},{"id":2}]}}';
+    expect(table(api)).toEqual({ path: "response.data", columns: ["id"], rows: [[1], [2]] });
+    const graphql = '{"data":{"users":[{"id":1},{"id":2}]}}';
+    expect(table(graphql)).toMatchObject({ path: "data.users", rows: [[1], [2]] });
+    const elastic = '{"took":3,"hits":{"total":1,"hits":[{"_id":"a","_source":{"n":1}}]}}';
+    expect(table(elastic)).toMatchObject({ path: "hits.hits", columns: ["_id", "_source.n"] });
+  });
+
+  it("prefers a list of objects to an earlier list of plain values", () => {
+    const json = '{"warnings":["slow"],"data":[{"id":1},{"id":2}]}';
+    expect(table(json)).toMatchObject({ path: "data", rows: [[1], [2]] });
+  });
+
+  it("keeps every field of a single object that has a list of plain values", () => {
+    expect(table('{"id":1,"name":"Ana","tags":["a","b"]}')).toEqual({
+      path: null,
+      columns: ["id", "name", "tags"],
+      rows: [[1, "Ana", "a; b"]],
+    });
+    expect(table('{"names":["Ana","Ben"]}')).toMatchObject({
+      path: "names",
+      rows: [["Ana"], ["Ben"]],
+    });
+  });
+
+  it("writes one row per entry of an object keyed by ID", () => {
+    const json = '{"u1":{"name":"Ana","orders":[{"no":1}]},"u2":{"name":"Ben","orders":[]}}';
+    expect(table(json)).toMatchObject({
+      path: null,
+      columns: ["key", "name", "orders"],
+      rows: [
+        ["u1", "Ana", '[{"no":1}]'],
+        ["u2", "Ben", ""],
+      ],
+    });
+    expect(table('{"a":{"key":1},"b":{"key":2}}').columns).toEqual(["_key", "key"]);
+    // Two unrelated blocks are one record, not two rows.
+    expect(table('{"user":{"id":1},"plan":{"tier":"pro"}}').rows).toEqual([[1, "pro"]]);
+  });
+
+  it("reads a list of lists as rows, with the first one as the header", () => {
+    const values = '{"range":"A1:B3","values":[["id","name"],[1,"Ana"],[2,"Ben","x"]]}';
+    expect(table(values)).toEqual({
+      path: "values",
+      columns: ["id", "name", "column 3"],
+      rows: [
+        [1, "Ana", null],
+        [2, "Ben", "x"],
+      ],
+    });
+    expect(table("[[1,2],[3,4]]")).toEqual({
+      path: null,
+      columns: ["column 1", "column 2"],
+      rows: [
+        [1, 2],
+        [3, 4],
+      ],
+    });
+  });
+
+  it("keeps every digit of integers longer than 15 digits, as text", () => {
+    const json =
+      '[{"id":12345678901234567890,"n":123456789012345,"d":0.12345678901234567,"m":-1234567890123456}]';
+    expect(table(json).rows).toEqual([
+      ["12345678901234567890", 123456789012345, 0.12345678901234567, "-1234567890123456"],
+    ]);
+    expect(table('{"id":12345678901234567890}\n{"id":2}').rows).toEqual([
+      ["12345678901234567890"],
+      [2],
+    ]);
+  });
+
+  it("names the broken line of a JSON Lines file", () => {
+    expect(() => parseJsonInput('{"a":1}\n\n{"a":3,}\n{"a":4}')).toThrow(/line 3 column \d+/);
+    expect(() => parseJsonInput('{"a":1}\n{"a":2')).toThrow(/line 2 column 7/);
+  });
+});
