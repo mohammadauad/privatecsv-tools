@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import * as XLSX from "xlsx";
-import { mergeWorkbooks, uniqueSheetName, type MergeExcelOptions } from "./merge";
+import {
+  MERGE_READ_OPTIONS,
+  mergeWorkbooks,
+  uniqueSheetName,
+  type MergeExcelOptions,
+} from "./merge";
 
 function book(sheets: Record<string, unknown[][]>): XLSX.WorkBook {
   const wb = XLSX.utils.book_new();
@@ -8,6 +13,9 @@ function book(sheets: Record<string, unknown[][]>): XLSX.WorkBook {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows, { cellDates: true }), name);
   return wb;
 }
+
+const reopen = (wb: XLSX.WorkBook) =>
+  XLSX.read(XLSX.write(wb, { type: "buffer", bookType: "xlsx" }), MERGE_READ_OPTIONS);
 
 const rowsOf = (wb: XLSX.WorkBook, name: string) =>
   XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[name]!, { header: 1, defval: null });
@@ -79,12 +87,76 @@ describe("mergeWorkbooks", () => {
     ]);
   });
 
-  it("keeps dates as dates", () => {
-    const dated = book({ S: [["When"], [new Date(Date.UTC(2026, 10, 25))]] });
-    const result = mergeWorkbooks([{ fileName: "a.xlsx", workbook: dated }], stack);
-    const cell = result.workbook.Sheets.Merged!.A2 as XLSX.CellObject;
-    expect(cell.t === "d" || cell.t === "n").toBe(true);
-    expect(cell.z).toBe("yyyy-mm-dd");
+  describe.each(["stack", "sheets"] as const)("cells in %s mode", (mode) => {
+    const mergeCells = (cells: XLSX.CellObject[], date1904 = false, textTable = false) => {
+      const source = XLSX.utils.book_new();
+      const header = cells.map((_, i): XLSX.CellObject => ({ t: "s", v: `h${i}` }));
+      XLSX.utils.book_append_sheet(source, XLSX.utils.aoa_to_sheet([header, cells]), "S");
+      if (date1904) source.Workbook = { WBProps: { date1904: true } };
+      const workbook = textTable ? source : reopen(source);
+      const options = { ...stack, mode, addSourceColumn: false };
+      const result = reopen(
+        mergeWorkbooks([{ fileName: "a.xlsx", workbook, textTable }], options).workbook,
+      );
+      const sheet = result.Sheets[result.SheetNames[0]!]!;
+      return cells.map((_, i) => sheet[`${XLSX.utils.encode_col(i)}2`] as XLSX.CellObject);
+    };
+
+    it("keeps dates, times, durations and number formats", () => {
+      const cells: XLSX.CellObject[] = [
+        { t: "n", v: 45306, z: "dd/mm/yyyy" },
+        { t: "n", v: 45306.4375, z: "dd/mm/yyyy hh:mm" },
+        { t: "n", v: 0.3541666666666667, z: "hh:mm" },
+        { t: "n", v: 1.1041666666666667, z: "[h]:mm" },
+        { t: "n", v: 0.125, z: "0.0%" },
+        { t: "n", v: 123, z: "00000" },
+      ];
+      const merged = mergeCells(cells);
+      expect(merged.map((cell) => cell.v)).toEqual(cells.map((cell) => cell.v));
+      expect(merged.map((cell) => cell.w)).toEqual([
+        "15/01/2024",
+        "15/01/2024 10:30",
+        "08:30",
+        "26:30",
+        "12.5%",
+        "00123",
+      ]);
+    });
+
+    it("moves dates of the 1904 system, but not times and durations", () => {
+      const merged = mergeCells(
+        [
+          { t: "n", v: 43844, z: "dd/mm/yyyy" },
+          { t: "n", v: 0.5, z: "hh:mm" },
+          { t: "n", v: 1.5, z: "[h]:mm" },
+        ],
+        true,
+      );
+      expect(merged.map((cell) => cell.w)).toEqual(["15/01/2024", "12:00", "36:00"]);
+    });
+
+    it("keeps codes and dates of text tables as written", () => {
+      const merged = mergeCells(
+        [
+          { t: "n", v: 123, w: "00123" },
+          { t: "n", v: 45355, w: "03/04/2024", z: "m/d/yy" },
+          { t: "n", v: 5, w: "5" },
+        ],
+        false,
+        true,
+      );
+      expect(merged.map((cell) => cell.v)).toEqual(["00123", "03/04/2024", 5]);
+    });
+  });
+
+  it("ignores columns that only carry formatting", () => {
+    const styled = book({ S: [["Order"], ["SO-1"]] });
+    styled.Sheets.S!["!ref"] = "A1:F20";
+    const result = mergeWorkbooks([{ fileName: "a.xlsx", workbook: styled }], stack);
+    expect(rowsOf(result.workbook, "Merged")).toEqual([
+      ["Order", "source_file"],
+      ["SO-1", "a.xlsx"],
+    ]);
   });
 
   it("rejects files without data", () => {

@@ -1,6 +1,12 @@
 /// <reference lib="webworker" />
 import * as XLSX from "xlsx";
-import { mergeWorkbooks, type MergeExcelOptions, type MergeInput } from "@/lib/excel/merge";
+import {
+  MERGE_READ_OPTIONS,
+  mergeWorkbooks,
+  type MergeExcelOptions,
+  type MergeInput,
+} from "@/lib/excel/merge";
+import { isTextTable } from "@/lib/excel/sheet";
 import { errorMessage } from "@/lib/format";
 import { readWorkbook, XLSX_TYPE } from "./workbook";
 
@@ -21,9 +27,11 @@ async function merge({ files, ...options }: MergeExcelRequest): Promise<void> {
   const inputs: MergeInput[] = [];
   for (const [i, file] of files.entries()) {
     try {
+      const data = await file.arrayBuffer();
       inputs.push({
         fileName: file.name,
-        workbook: readWorkbook(await file.arrayBuffer(), { cellDates: true }),
+        workbook: readWorkbook(data, MERGE_READ_OPTIONS),
+        textTable: isTextTable(data),
       });
     } catch (error) {
       throw new Error(`${file.name}: ${errorMessage(error)}`);
