@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  BareAmpersandFinder,
   chooseRecordPath,
   createXmlParser,
+  explainAmpersand,
   matchName,
   matchPath,
   PathCounter,
@@ -87,5 +89,54 @@ describe("XmlRecordCollector", () => {
 
   it("reports malformed XML with its position", () => {
     expect(() => collect("<a><b></a>", matchName("b"))).toThrow(/1:\d+/);
+  });
+});
+
+describe("common mistakes in XML files", () => {
+  const explain = (xml: string, size = xml.length) => {
+    const finder = new BareAmpersandFinder();
+    for (let i = 0; i < xml.length; i += size) finder.write(xml.slice(i, i + size));
+    return finder.problem;
+  };
+
+  it("accepts blank lines before the XML declaration", () => {
+    const parser = createXmlParser(new PathCounter());
+    expect(() =>
+      parser.write("\n ").write('\n<?xml version="1.0"?><a><b>1</b></a>').close(),
+    ).not.toThrow();
+  });
+
+  it("keeps the line numbers of the file when blank lines were skipped", () => {
+    expect(() => detect("\n\n<a>\n<b>1</a>")).toThrow(/^4:/);
+  });
+
+  it("finds an unescaped ampersand and its line", () => {
+    const xml = "<f>\n<l>https://x.com/?a=1&b=2</l>\n<l>y</l></f>";
+    expect(explain(xml)).toEqual({ line: 2, entity: null });
+    expect(explain(xml, 1)).toEqual({ line: 2, entity: null });
+    expect(explain("<f><l>A & B; C</l></f>")).toEqual({ line: 1, entity: null });
+  });
+
+  it("names an HTML entity that XML does not define", () => {
+    expect(explain("<f>\n<l>Desk&nbsp;lamp</l></f>", 3)).toEqual({ line: 2, entity: "&nbsp;" });
+  });
+
+  it("ignores valid entities, CDATA sections and comments", () => {
+    const xml =
+      '<?pi a & b?><f a="1&lt;2"><!-- a & b --><l><![CDATA[a & b\n&nbsp;]]></l><l>&#160;&#xA0;&amp;&apos;</l></f>';
+    expect(explain(xml)).toBeNull();
+    expect(explain(xml, 1)).toBeNull();
+  });
+});
+
+describe("explainAmpersand", () => {
+  it("explains the ampersand only when the parser failed at or after it", () => {
+    const bare = { line: 2, entity: null };
+    expect(explainAmpersand(bare, "4:7: unclosed tag: link")).toMatch(/^Line 2 .*&amp;/);
+    expect(explainAmpersand({ line: 2, entity: "&nbsp;" }, "2:24: undefined entity.")).toContain(
+      "&nbsp;",
+    );
+    expect(explainAmpersand(bare, "1:9: unexpected close tag.")).toBeNull();
+    expect(explainAmpersand(null, "4:7: unclosed tag: link")).toBeNull();
   });
 });

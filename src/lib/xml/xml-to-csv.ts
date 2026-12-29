@@ -9,17 +9,125 @@ export interface XmlHandlers {
   close(): void;
 }
 
+/**
+ * Skips blank lines before `<?xml ...?>`: XML forbids them, but exports often have one and nothing is
+ * lost by ignoring it. Error positions still give the line in the file.
+ */
+class LenientStartParser extends SaxesParser {
+  private started = false;
+  skippedLines = 0;
+
+  override write(chunk: string | object | null): this {
+    if (this.started || typeof chunk !== "string") return super.write(chunk);
+    const text = chunk.trimStart();
+    this.skippedLines += chunk.slice(0, chunk.length - text.length).split("\n").length - 1;
+    if (text === "") return this;
+    this.started = true;
+    return super.write(text);
+  }
+}
+
 /** Creates a non-namespace-aware streaming parser that forwards events to `handlers`. */
 export function createXmlParser(handlers: XmlHandlers): SaxesParser {
-  const parser = new SaxesParser();
+  const parser = new LenientStartParser();
   parser.on("opentag", (tag) => handlers.open(tag.name, tag.attributes as Record<string, string>));
   parser.on("text", (text) => handlers.text(text));
   parser.on("cdata", (text) => handlers.text(text));
   parser.on("closetag", () => handlers.close());
   parser.on("error", (error) => {
+    error.message = error.message.replace(/^\d+/, (line) =>
+      String(Number(line) + parser.skippedLines),
+    );
     throw error;
   });
   return parser;
+}
+
+export interface AmpersandProblem {
+  line: number;
+  /** An HTML entity that XML does not define, such as "&nbsp;"; null for a bare "&". */
+  entity: string | null;
+}
+
+const SKIPPED_BLOCKS: Record<string, string> = { "<![CDATA[": "]]>", "<!--": "-->", "<?": "?>" };
+const REFERENCE = /^&(?:#\d+|#x[0-9a-f]+|([a-z_][\w.-]*));/i;
+const XML_ENTITIES = new Set(["amp", "lt", "gt", "quot", "apos"]);
+/** Longest entity name looked for; more text than this after "&" means it is a bare one. */
+const REFERENCE_CHARS = 40;
+
+/**
+ * Finds the first "&" that breaks an XML file. The parser reads on to the end of the file after a bare
+ * "&" and then blames an unrelated tag, so this looks for the real cause once parsing has failed.
+ */
+export class BareAmpersandFinder {
+  private rest = "";
+  private line = 1;
+  private blockEnd: string | null = null;
+  private found: AmpersandProblem | null = null;
+
+  write(text: string): void {
+    if (this.found) return;
+    this.rest += text;
+    this.scan(false);
+  }
+
+  /** The first problem in everything written so far. */
+  get problem(): AmpersandProblem | null {
+    if (!this.found) this.scan(true);
+    return this.found;
+  }
+
+  private skip(chars: number): void {
+    for (
+      let i = this.rest.indexOf("\n");
+      i !== -1 && i < chars;
+      i = this.rest.indexOf("\n", i + 1)
+    ) {
+      this.line += 1;
+    }
+    this.rest = this.rest.slice(chars);
+  }
+
+  private scan(final: boolean): void {
+    for (;;) {
+      if (this.blockEnd) {
+        const end = this.rest.indexOf(this.blockEnd);
+        if (end === -1) return this.skip(Math.max(0, this.rest.length - 2));
+        this.skip(end + this.blockEnd.length);
+        this.blockEnd = null;
+      }
+      const at = this.rest.search(/&|<[!?]/);
+      // A "<" at the very end may start a comment in the next chunk.
+      if (at === -1) return this.skip(this.rest.length - (this.rest.endsWith("<") ? 1 : 0));
+      this.skip(at);
+      if (!final && this.rest.length < REFERENCE_CHARS) return;
+
+      if (this.rest.startsWith("&")) {
+        const match = REFERENCE.exec(this.rest.slice(0, REFERENCE_CHARS));
+        if (!match || (match[1] && !XML_ENTITIES.has(match[1]))) {
+          this.found = { line: this.line, entity: match ? match[0] : null };
+          return;
+        }
+        this.skip(match[0].length);
+        continue;
+      }
+      const start = Object.keys(SKIPPED_BLOCKS).find((block) => this.rest.startsWith(block));
+      this.blockEnd = start ? SKIPPED_BLOCKS[start]! : null;
+      this.skip(start ? start.length : 2);
+    }
+  }
+}
+
+/** What to tell the user about an "&" problem, or null when the parser stopped before reaching it. */
+export function explainAmpersand(
+  problem: AmpersandProblem | null,
+  parserMessage: string,
+): string | null {
+  const failedAt = Number(/^(\d+):/.exec(parserMessage)?.[1] ?? 0);
+  if (!problem || problem.line > failedAt) return null;
+  return problem.entity
+    ? `Line ${problem.line} contains ${problem.entity}, an HTML code that XML does not define. Replace it with the character itself, then try again.`
+    : `Line ${problem.line} contains a lone “&”. XML needs it written as &amp; (for example in links and company names). Replace it, then try again.`;
 }
 
 /** Counts how often each element path (e.g. "catalog/book") occurs. */

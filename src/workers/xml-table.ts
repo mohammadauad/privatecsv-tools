@@ -1,6 +1,9 @@
+import { errorMessage } from "@/lib/format";
 import {
+  BareAmpersandFinder,
   chooseRecordPath,
   createXmlParser,
+  explainAmpersand,
   matchName,
   matchPath,
   PathCounter,
@@ -38,11 +41,18 @@ export async function streamXmlRecords(
   onProgress: (fraction: number) => void,
 ): Promise<void> {
   const parser = createXmlParser(new XmlRecordCollector(matcher, onRecord));
-  await streamXmlText(file, (text, fraction) => {
-    parser.write(text);
-    onProgress(fraction);
-  });
-  parser.close();
+  try {
+    await streamXmlText(file, (text, fraction) => {
+      parser.write(text);
+      onProgress(fraction);
+    });
+    parser.close();
+  } catch (error) {
+    const finder = new BareAmpersandFinder();
+    await streamXmlText(file, (text) => finder.write(text));
+    const explained = explainAmpersand(finder.problem, errorMessage(error));
+    throw explained ? new Error(explained) : error;
+  }
 }
 
 /**

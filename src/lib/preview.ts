@@ -4,8 +4,10 @@ import { decodeCsv, detectCsvEncoding, ENCODING_NAMES } from "@/lib/csv/encoding
 import { scalarToText } from "@/lib/excel/cells";
 import type { Table } from "@/lib/json/flatten";
 import {
+  BareAmpersandFinder,
   chooseRecordPath,
   createXmlParser,
+  explainAmpersand,
   matchName,
   matchPath,
   PathCounter,
@@ -200,6 +202,12 @@ export function previewXml(
   } catch (error) {
     if (!(error instanceof StopParsing) && !truncated) {
       malformed = error instanceof Error ? error.message : String(error);
+      const finder = new BareAmpersandFinder();
+      finder.write(text);
+      const problem = finder.problem;
+      if (problem && explainAmpersand(problem, malformed)) {
+        malformed = `${problem.entity ?? "a lone “&”"} on line ${problem.line}`;
+      }
     }
   }
   if (records.length === 0) {
