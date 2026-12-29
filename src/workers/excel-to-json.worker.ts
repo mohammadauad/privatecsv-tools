@@ -20,7 +20,7 @@ async function handle(request: ExcelToJsonRequest): Promise<ExcelToJsonResponse>
   }
 
   const { file, sheet, hasHeader, pretty } = request;
-  const rows = await readSheetRows(file, sheet);
+  const { rows } = await readSheetRows(file, sheet);
 
   let output: unknown[];
   let keys: string[] = [];

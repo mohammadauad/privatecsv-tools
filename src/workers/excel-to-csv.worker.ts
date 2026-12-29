@@ -22,7 +22,7 @@ async function handle(request: SheetRequest<ExcelToCsvOptions>): Promise<SheetRe
   }
 
   const { file, sheet, delimiter, formatted, bom } = request;
-  const cells = await readSheetRows(file, sheet, formatted);
+  const { rows: cells, notes } = await readSheetRows(file, sheet, formatted);
   if (cells.length === 0) throw new Error(`Sheet "${sheet}" is empty.`);
   const rows = cells.map((row) =>
     row.map((cell) =>
@@ -36,7 +36,7 @@ async function handle(request: SheetRequest<ExcelToCsvOptions>): Promise<SheetRe
     blob: new Blob([csv], { type: "text/csv;charset=utf-8" }),
     rowCount: Math.max(rows.length - 1, 0),
     columns: rows[0] ?? [],
-    notes: [],
+    notes,
   };
 }
 

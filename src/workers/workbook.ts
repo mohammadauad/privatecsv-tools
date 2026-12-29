@@ -1,5 +1,12 @@
 import * as XLSX from "xlsx";
 import { columnWidths, EXCEL_MAX_COLUMNS, EXCEL_MAX_ROWS, fitExcelCell } from "@/lib/excel/cells";
+import {
+  isTextTable,
+  isUtf8,
+  readSheet,
+  SHEET_READ_OPTIONS,
+  type SheetCells,
+} from "@/lib/excel/sheet";
 import { errorMessage, plural } from "@/lib/format";
 import type { Scalar } from "@/lib/json/flatten";
 
@@ -9,7 +16,9 @@ export const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsh
 
 export function readWorkbook(data: ArrayBuffer, options: XLSX.ParsingOptions): XLSX.WorkBook {
   try {
-    return XLSX.read(data, { type: "array", ...options });
+    // Text files named .xls have no encoding of their own; SheetJS would not try UTF-8.
+    const encoding = isTextTable(data) && isUtf8(data) ? { codepage: 65001 } : {};
+    return XLSX.read(data, { type: "array", ...encoding, ...options });
   } catch (error) {
     const detail = errorMessage(error);
     if (/password/i.test(detail)) {
@@ -26,29 +35,15 @@ export async function listSheets(file: File): Promise<string[]> {
   return readWorkbook(await file.arrayBuffer(), { bookSheets: true }).SheetNames;
 }
 
-/**
- * Reads one sheet as rows of cells, every row as wide as the sheet's used range. Empty cells are
- * null and fully empty rows are skipped. Dates are Date objects unless `formatted` is set, in which
- * case every cell is the text Excel displays.
- */
+/** Reads the cells of one sheet, see `readSheet`. */
 export async function readSheetRows(
   file: File,
   sheet: string,
   formatted = false,
-): Promise<unknown[][]> {
-  const workbook = readWorkbook(await file.arrayBuffer(), {
-    cellDates: true,
-    dense: true,
-    sheets: sheet,
-  });
-  const worksheet = workbook.Sheets[sheet];
-  if (!worksheet) throw new Error(`Sheet "${sheet}" was not found.`);
-  return XLSX.utils.sheet_to_json<unknown[]>(worksheet, {
-    header: 1,
-    raw: !formatted,
-    defval: null,
-    blankrows: false,
-  });
+): Promise<SheetCells> {
+  const data = await file.arrayBuffer();
+  const workbook = readWorkbook(data, { ...SHEET_READ_OPTIONS, sheets: sheet });
+  return readSheet(workbook, sheet, { formatted, textTable: isTextTable(data) });
 }
 
 /**

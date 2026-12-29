@@ -29,9 +29,8 @@ async function handle(request: SheetRequest<ExcelToXmlOptions>): Promise<SheetRe
   }
   const options = { rootName, rowName };
 
-  const rows = (await readSheetRows(file, sheet)).map((row) =>
-    row.map((cell) => scalarToText(toJsonValue(cell))),
-  );
+  const { rows: cells, notes } = await readSheetRows(file, sheet);
+  const rows = cells.map((row) => row.map((cell) => scalarToText(toJsonValue(cell))));
   const width = rows[0]?.length ?? 0;
   const names = toXmlNames(hasHeader ? (rows[0] ?? []) : new Array<string>(width).fill(""));
   const records = hasHeader ? rows.slice(1) : rows;
@@ -45,7 +44,7 @@ async function handle(request: SheetRequest<ExcelToXmlOptions>): Promise<SheetRe
     blob: new Blob(parts, { type: "application/xml;charset=utf-8" }),
     rowCount: records.length,
     columns: names,
-    notes: [],
+    notes,
   };
 }
 
